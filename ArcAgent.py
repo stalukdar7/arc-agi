@@ -772,7 +772,9 @@ class ArcAgent:
             if not np.array_equal(cand * 6, y):
                 return None
 
-        def fn(img: np.ndarray) -> np.ndarray:
+        def fn(img: np.ndarray) -> Optional[np.ndarray]:
+            if img.shape[0] % 2 != 0:
+                return None
             h2 = img.shape[0] // 2
             top = img[:h2]
             bottom = img[h2:]
@@ -1257,15 +1259,14 @@ class ArcAgent:
         return transform
 
     def detectOverlayAcrossTwoColumn(self, train_pairs):
-        def transform(grid: np.ndarray) -> np.ndarray:
-            H, W = grid.shape
+        def transform(grid: np.ndarray) -> Optional[np.ndarray]:
             cols_with_two = np.where((grid == 2).any(axis=0))[0]
             if len(cols_with_two) != 1:
                 return None
             pivot = int(cols_with_two[0])
             left = grid[:, :pivot]
             right = grid[:, pivot + 1:]
-            if left.shape[1] != right.shape[1]:
+            if left.shape[1] == 0 or left.shape[1] != right.shape[1]:
                 return None
             overlay = ((left != 0) | (right != 0)).astype(grid.dtype)
             return overlay
@@ -2079,7 +2080,9 @@ class ArcAgent:
 
         f_pivot_overlay = self.detectOverlayAcrossTwoColumn(train_pairs)
         if f_pivot_overlay is not None:
-            return [f_pivot_overlay(x_test)]
+            prediction = f_pivot_overlay(x_test)
+            if prediction is not None:
+                return [prediction]
 
         f_connect_twos = self.detectConnectInnerTwos(train_pairs)
         if f_connect_twos is not None:
@@ -2087,7 +2090,9 @@ class ArcAgent:
 
         f_tb_xor = self.detectTopBottomXor(train_pairs)
         if f_tb_xor is not None:
-            return [f_tb_xor(x_test)]
+            prediction = f_tb_xor(x_test)
+            if prediction is not None:
+                return [prediction]
 
         f_line_21 = self.detectLineFromTwoToOne(train_pairs)
         if f_line_21 is not None:
